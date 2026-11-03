@@ -278,6 +278,10 @@ and `GOFLAGS` are honoured.
 
 `bin` maintains a configuration file to track installed binaries.
 
+Set `"mirror"` to a URL prefix to download GitHub release assets through a
+mirror. `--mirror` overrides this setting; `--mirror=""` disables it for one
+command. GitHub authorization headers are also sent to the mirror.
+
 #### Linux/MacOS
 
 Path to the configuration directory respects the `XDG Base Directory specification` using the following strategy:

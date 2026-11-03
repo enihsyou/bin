@@ -77,6 +77,9 @@ func newRootCmd(version string, exit func(int)) *rootCmd {
 			if err != nil {
 				log.Fatalf("Error loading config file %v", err)
 			}
+			if !cmd.Flags().Changed("mirror") {
+				cmd.Flags().Set("mirror", config.Get().Mirror)
+			}
 		},
 	}
 

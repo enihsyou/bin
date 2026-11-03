@@ -21,6 +21,7 @@ type config struct {
 	// the caller expands this variable with os.ExpandEnv(string)
 	// if necessary
 	DefaultPath string             `json:"default_path"`
+	Mirror      string             `json:"mirror,omitempty"`
 	Bins        map[string]*Binary `json:"bins"`
 }
 
