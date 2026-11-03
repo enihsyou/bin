@@ -71,6 +71,7 @@ func (g *gitHub) Fetch(opts *FetchOpts) (*File, error) {
 	}
 
 	gf.ExtraHeaders = map[string]string{"Accept": "application/octet-stream"}
+	gf.CacheKey = gf.URL
 	if opts.Mirror != "" {
 		gf.URL = strings.TrimRight(opts.Mirror, "/") + "/" + gf.URL
 	}

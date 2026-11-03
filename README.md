@@ -72,6 +72,11 @@ scoop install extras/bin
 
 **Tips**: if `bin` is unable to found the right package, try `bin install -a` to show all possible download options (skip scoring & filtering).
 
+GitHub release assets are cached under `bin` in the system temporary directory
+(`%TEMP%/bin` on Windows). Reinstalling an asset reuses the cached download;
+release metadata is still fetched to find the latest version. Delete that
+directory to clear the cache.
+
 ## 🎯 Supported providers
 
 ### GitHub Releases

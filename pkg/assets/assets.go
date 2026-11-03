@@ -5,9 +5,11 @@ import (
 	"bytes"
 	"compress/bzip2"
 	"compress/gzip"
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -52,6 +54,7 @@ type FilteredAsset struct {
 	Name         string
 	DisplayName  string
 	URL          string
+	CacheKey     string
 	score        int
 	ExtraHeaders map[string]string
 }
@@ -413,6 +416,14 @@ func SanitizeName(name, version string) string {
 // ProcessURL processes a FilteredAsset by uncompressing/unarchiving the URL of the asset.
 func (f *Filter) ProcessURL(gf *FilteredAsset) (*finalFile, error) {
 	f.name = gf.Name
+	var cachePath string
+	if gf.CacheKey != "" {
+		cachePath = filepath.Join(os.TempDir(), "bin", fmt.Sprintf("%x", sha256.Sum256([]byte(gf.CacheKey))))
+		if data, err := os.ReadFile(cachePath); err == nil {
+			log.Infof("Using cached download for %s", gf.Name)
+			return f.processReader(bytes.NewReader(data))
+		}
+	}
 	// We're not closing the body here since the caller is in charge of that
 	req, err := http.NewRequest(http.MethodGet, gf.URL, nil)
 	if err != nil {
@@ -426,6 +437,7 @@ func (f *Filter) ProcessURL(gf *FilteredAsset) (*finalFile, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer res.Body.Close()
 
 	if res.StatusCode > 299 || res.StatusCode < 200 {
 		return nil, fmt.Errorf("%d response when checking binary from %s", res.StatusCode, gf.URL)
@@ -444,6 +456,18 @@ func (f *Filter) ProcessURL(gf *FilteredAsset) (*finalFile, error) {
 		return nil, err
 	}
 	bar.Finish()
+	if cachePath != "" {
+		if err := os.MkdirAll(filepath.Dir(cachePath), 0o700); err == nil {
+			if tmp, err := os.CreateTemp(filepath.Dir(cachePath), ".download-*"); err == nil {
+				_, writeErr := tmp.Write(buf.Bytes())
+				closeErr := tmp.Close()
+				if writeErr == nil && closeErr == nil {
+					_ = os.Rename(tmp.Name(), cachePath)
+				}
+				_ = os.Remove(tmp.Name())
+			}
+		}
+	}
 	return f.processReader(buf)
 }
 
