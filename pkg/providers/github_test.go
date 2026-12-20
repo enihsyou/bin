@@ -18,14 +18,20 @@ import (
 )
 
 func TestGitHubFetchMirror(t *testing.T) {
-	const assetURL = "https://api.github.com/repos/owner/repo/releases/assets/123"
+	const (
+		assetURL           = "https://api.github.com/repos/owner/repo/releases/assets/123"
+		browserDownloadURL = "https://github.com/owner/repo/releases/download/v1/binary"
+	)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/repos/owner/repo/releases/latest" {
-			fmt.Fprintf(w, `{"tag_name":"v1","assets":[{"name":"binary","url":%q}]}`, assetURL)
+			fmt.Fprintf(w, `{"tag_name":"v1","assets":[{"name":"binary","url":%q,"browser_download_url":%q}]}`, assetURL, browserDownloadURL)
 			return
 		}
-		if r.RequestURI != "/"+assetURL || r.Header.Get("Authorization") != "token secret" || r.Header.Get("Accept") != "application/octet-stream" {
-			t.Errorf("unexpected download request: %s, headers %v", r.RequestURI, r.Header)
+		if r.RequestURI != "/"+browserDownloadURL {
+			t.Errorf("unexpected download request: %s, want /%s", r.RequestURI, browserDownloadURL)
+		}
+		if auth := r.Header.Get("Authorization"); auth != "" {
+			t.Errorf("mirror request must not send Authorization header, got %q", auth)
 		}
 		fmt.Fprint(w, "binary content")
 	}))

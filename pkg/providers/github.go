@@ -61,7 +61,11 @@ func (g *gitHub) Fetch(opts *FetchOpts) (*File, error) {
 
 	candidates := []*assets.Asset{}
 	for _, a := range release.Assets {
-		candidates = append(candidates, &assets.Asset{Name: a.GetName(), URL: a.GetURL()})
+		assetURL := a.GetURL()
+		if opts.Mirror != "" && a.GetBrowserDownloadURL() != "" {
+			assetURL = a.GetBrowserDownloadURL()
+		}
+		candidates = append(candidates, &assets.Asset{Name: a.GetName(), URL: assetURL})
 	}
 	f := assets.NewFilter(&assets.FilterOpts{SkipScoring: opts.All, PackagePath: opts.PackagePath, SkipPathCheck: opts.SkipPatchCheck, PackageName: opts.PackageName, NamePattern: opts.NamePattern, PreferredAsset: opts.PreviousAsset, PreferredVersion: opts.PreviousVersion, CurrentVersion: version, AutoSelectPreferred: opts.AutoSelectPrevious})
 
@@ -70,13 +74,14 @@ func (g *gitHub) Fetch(opts *FetchOpts) (*File, error) {
 		return nil, err
 	}
 
-	gf.ExtraHeaders = map[string]string{"Accept": "application/octet-stream"}
 	gf.CacheKey = gf.URL
 	if opts.Mirror != "" {
 		gf.URL = strings.TrimRight(opts.Mirror, "/") + "/" + gf.URL
-	}
-	if g.token != "" {
-		gf.ExtraHeaders["Authorization"] = fmt.Sprintf("token %s", g.token)
+	} else {
+		gf.ExtraHeaders = map[string]string{"Accept": "application/octet-stream"}
+		if g.token != "" {
+			gf.ExtraHeaders["Authorization"] = fmt.Sprintf("token %s", g.token)
+		}
 	}
 
 	outFile, err := f.ProcessURL(gf)
